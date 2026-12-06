@@ -36,7 +36,7 @@ Timberline is a single-player block-tower game by Jaime Gonzalez Jr. The tower s
 
 ## Features
 
-- Click or tap a block to remove it. With the board focused, use the arrow keys to select a block and press Enter to remove it.
+- Click or tap a block below the top row to pull it out. With the board focused, use the arrow keys to select a block and press Enter to pull it.
 - Drag the background to orbit the tower. Use the camera buttons to turn 90 degrees.
 - Start over with **New tower**, or choose **Play again** after a collapse.
 - Keep a best standing score in the same browser.
@@ -53,7 +53,7 @@ Timberline is a single-player block-tower game by Jaime Gonzalez Jr. The tower s
 
 ## Process
 
-Babylon.js renders the wood tower and lets players pick blocks and orbit the camera. Havok simulates the remaining pieces after each move. The score updates once the tower settles.
+Babylon.js renders the tower and lets players pick blocks and orbit the camera. The layers start slightly offset. Havok simulates friction during each pull and tests whether the remaining tower can support its weight. A move counts toward the best score once the tower settles.
 
 ## Run locally
 

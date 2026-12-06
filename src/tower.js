@@ -12,7 +12,7 @@ import { Quaternion, Vector3, Vector4 } from '@babylonjs/core/Maths/math.vector.
 import { CreateBox } from '@babylonjs/core/Meshes/Builders/boxBuilder.js'
 import { CreateCylinder } from '@babylonjs/core/Meshes/Builders/cylinderBuilder.js'
 import { CreateLineSystem } from '@babylonjs/core/Meshes/Builders/linesBuilder.js'
-import { PhysicsActivationControl, PhysicsShapeType } from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin.js'
+import { PhysicsActivationControl, PhysicsMotionType, PhysicsShapeType } from '@babylonjs/core/Physics/v2/IPhysicsEnginePlugin.js'
 import { HavokPlugin } from '@babylonjs/core/Physics/v2/Plugins/havokPlugin.js'
 import { PhysicsAggregate } from '@babylonjs/core/Physics/v2/physicsAggregate.js'
 import '@babylonjs/core/Physics/joinedPhysicsEngineComponent.js'
@@ -28,7 +28,11 @@ const slotWidth = 0.5
 const blockLength = 1.5
 const initialAngle = 45
 const physicsStep = 1 / 120
-export const blockCount = layers * 3
+const blocksPerLayer = 3
+const pullDuration = 0.28
+const layerOffset = 0.036
+export const blockCount = layers * blocksPerLayer
+export const removableCount = blockCount - blocksPerLayer
 
 export async function createTower(canvas, onState) {
   const havok = await HavokPhysics({ locateFile: () => havokUrl })
@@ -113,6 +117,7 @@ export async function createTower(canvas, onState) {
   let removed = 0
   let standingScore = 0
   let phase = 'ready'
+  let pull = null
   let settleTime = 0
   let stillTime = 0
   let elapsedUnstable = 0
@@ -150,6 +155,7 @@ export async function createTower(canvas, onState) {
     removed = 0
     standingScore = 0
     phase = 'ready'
+    pull = null
     settleTime = 0
     stillTime = 0
     elapsedUnstable = 0
@@ -158,8 +164,8 @@ export async function createTower(canvas, onState) {
     camera.beta = 1.36
 
     for (let layer = 0; layer < layers; layer++) {
-      for (let slot = 0; slot < 3; slot++) {
-        const id = layer * 3 + slot
+      for (let slot = 0; slot < blocksPerLayer; slot++) {
+        const id = layer * blocksPerLayer + slot
         const mesh = CreateBox(`block-${id}`, {
           width: colliderSize.x,
           // Show a seam between layers while the colliders stay in contact.
@@ -170,7 +176,9 @@ export async function createTower(canvas, onState) {
         const offset = (slot - 1) * slotWidth
         const turned = layer % 2 === 1
         const y = (layer + 0.5) * blockHeight + layer * 0.0002
-        mesh.position.set(turned ? offset : 0, y, turned ? 0 : offset)
+        // A slight lean exposes how little support remains when only the center block is left.
+        const lean = layer * layerOffset
+        mesh.position.set(lean + (turned ? offset : 0), y, lean + (turned ? 0 : offset))
         mesh.rotationQuaternion = Quaternion.RotationAxis(Vector3.UpReadOnly, turned ? Math.PI / 2 : 0)
         const surface = grain[(layer * 7 + slot * 3) % grain.length]
         mesh.material = surface
@@ -193,18 +201,35 @@ export async function createTower(canvas, onState) {
     publish()
   }
 
+  function isRemovable(id) {
+    return id !== null && id < removableCount && blocks.has(id)
+  }
+
   function remove(id) {
-    if (phase !== 'ready') return
+    if (phase !== 'ready' || !isRemovable(id)) return
     const block = blocks.get(id)
-    if (!block) return
     select(null)
+    for (const { body } of blocks.values()) {
+      physics.setActivationControl(body.body, PhysicsActivationControl.ALWAYS_ACTIVE)
+    }
+    const start = block.mesh.position.clone()
+    const rotation = block.mesh.rotationQuaternion.clone()
+    const direction = Vector3.Right().rotateByQuaternionToRef(rotation, new Vector3())
+    if (Vector3.Dot(camera.position.subtract(start), direction) < 0) direction.negateInPlace()
+    block.body.shape.material = { staticFriction: 0.36, dynamicFriction: 0.36, restitution: 0.01 }
+    block.body.body.setMotionType(PhysicsMotionType.ANIMATED)
+    pull = { id, block, start, rotation, direction, elapsed: 0 }
+    phase = 'pulling'
+    publish()
+  }
+
+  function finishPull() {
+    const { block, id } = pull
     shadows.removeShadowCaster(block.mesh)
     block.body.dispose()
     block.mesh.dispose()
     blocks.delete(id)
-    for (const { body } of blocks.values()) {
-      physics.setActivationControl(body.body, PhysicsActivationControl.ALWAYS_ACTIVE)
-    }
+    pull = null
     removed++
     phase = 'settling'
     settleTime = 0
@@ -217,12 +242,13 @@ export async function createTower(canvas, onState) {
     const bounds = canvas.getBoundingClientRect()
     const hit = scene.pick(event.clientX - bounds.left, event.clientY - bounds.top,
       mesh => blocks.has(mesh.metadata?.id))
-    return hit?.pickedMesh?.metadata.id ?? null
+    const id = hit?.pickedMesh?.metadata.id ?? null
+    return isRemovable(id) ? id : null
   }
 
   function selectNext(direction) {
     if (phase !== 'ready') return
-    const candidates = Array.from(blocks.keys()).reverse()
+    const candidates = Array.from(blocks.keys()).filter(isRemovable).reverse()
     if (!candidates.length) return
     const index = candidates.indexOf(selection)
     const next = index < 0 ? 0 : (index + direction + candidates.length) % candidates.length
@@ -236,7 +262,22 @@ export async function createTower(canvas, onState) {
     publish()
   }
 
+  const pullTarget = new Vector3()
+  scene.onBeforePhysicsObservable.add(() => {
+    if (!pull) return
+    pull.elapsed += physicsStep
+    const progress = Math.min(pull.elapsed / pullDuration, 1)
+    const travel = progress * progress * (3 - 2 * progress) * blockLength
+    pull.direction.scaleToRef(travel, pullTarget)
+    pullTarget.addInPlace(pull.start)
+    pull.block.body.body.setTargetTransform(pullTarget, pull.rotation)
+  })
+
   scene.onAfterPhysicsObservable.add(() => {
+    if (pull) {
+      if (pull.elapsed >= pullDuration) finishPull()
+      return
+    }
     if (phase !== 'settling' && (phase !== 'ready' || !removed)) return
     let fell = false
     let moving = false
@@ -263,7 +304,7 @@ export async function createTower(canvas, onState) {
         physics.setActivationControl(body.body, PhysicsActivationControl.SIMULATION_CONTROLLED)
       }
       standingScore = removed
-      phase = blocks.size ? 'ready' : 'cleared'
+      phase = removed === removableCount ? 'cleared' : 'ready'
       publish()
     }
   })

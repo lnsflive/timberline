@@ -4,7 +4,7 @@ import '@fontsource/dm-sans/latin-600.css'
 import '@fontsource/dm-sans/latin-700.css'
 import '@fontsource/ibm-plex-mono/latin-500.css'
 import './style.css'
-import { blockCount, createTower } from './tower.js'
+import { blockCount, createTower, removableCount } from './tower.js'
 
 const byId = (id) => document.getElementById(id)
 const canvas = byId('tower')
@@ -22,7 +22,7 @@ const message = byId('stage-message')
 const stageTitle = byId('stage-title')
 const stageDetail = byId('stage-detail')
 const announcement = byId('announcement')
-const recordKey = 'timberline.best'
+const recordKey = 'timberline.best.v2'
 const formatCount = (value) => String(value).padStart(2, '0')
 let best = 0
 let phase = 'loading'
@@ -31,7 +31,7 @@ let gesture = null
 
 try {
   const saved = Number(localStorage.getItem(recordKey))
-  if (Number.isInteger(saved) && saved >= 0 && saved <= blockCount) best = saved
+  if (Number.isInteger(saved) && saved >= 0 && saved <= removableCount) best = saved
 } catch {
   // The round still works with browser storage disabled.
 }
@@ -59,14 +59,15 @@ function renderState(state) {
   message.hidden = !roundOver
   sceneStatus.textContent = {
     ready: 'Tower ready',
+    pulling: 'Removing block',
     settling: 'Settling',
     collapsed: 'Tower down',
-    cleared: 'Tower cleared',
+    cleared: 'Round complete',
   }[phase]
   if (phase === previousPhase) return
 
   if (roundOver) {
-    stageTitle.textContent = phase === 'collapsed' ? 'Tower down.' : 'Tower cleared.'
+    stageTitle.textContent = phase === 'collapsed' ? 'Tower down.' : 'Tower still standing.'
     const noun = state.removed === 1 ? 'block' : 'blocks'
     stageDetail.textContent = `You removed ${state.removed} ${noun}. Best standing score ${best}.`
     announcement.textContent = `${stageTitle.textContent} ${stageDetail.textContent}`
