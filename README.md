@@ -23,7 +23,7 @@
 <table>
   <tr>
     <td><a href="docs/screenshots/desktop.png"><img src="docs/readme/screenshots/desktop.png" width="240" alt="Starting tower and round controls on desktop"></a></td>
-    <td><a href="docs/screenshots/played.png"><img src="docs/readme/screenshots/played.png" width="240" alt="Tower with one block removed and a score of one"></a></td>
+    <td><a href="docs/screenshots/played-10.png"><img src="docs/readme/screenshots/played-10.png" width="240" alt="Tower still standing with ten blocks removed and 44 remaining"></a></td>
     <td><a href="docs/screenshots/phone.png"><img src="docs/readme/screenshots/phone.png" width="240" alt="Timberline game and controls on a phone-sized screen"></a></td>
   </tr>
 </table>
