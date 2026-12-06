@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#101720">
+    <meta name="description" content="A physics-based wooden block tower. How many blocks can you remove before it falls?">
+    <link rel="icon" href="/favicon.png" type="image/png">
+    <title>Timberline</title>
+  </head>
+  <body>
+    <header class="site-header">
+      <div class="shell header-inner">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+          <span>Timberline</span>
+        </div>
+        <button id="reset" class="reset" type="button" disabled><span aria-hidden="true">↻</span> New tower</button>
+      </div>
+    </header>
+
+    <main class="shell">
+      <div class="intro">
+        <h1>Keep it standing<span>.</span></h1>
+        <p>Remove as many blocks as you can before the tower falls.</p>
+      </div>
+
+      <div class="play-layout">
+        <section class="board" aria-label="Game">
+          <div class="viewport" id="viewport">
+            <canvas id="tower" tabindex="0" aria-label="Interactive block tower" aria-describedby="keyboard-help"></canvas>
+            <div class="viewport-header" aria-hidden="true">
+              <span class="viewport-label"><i></i> <span id="scene-status">Loading</span></span>
+              <span>18 initial layers</span>
+            </div>
+            <span class="corner bottom-left" aria-hidden="true"></span>
+            <span class="corner bottom-right" aria-hidden="true"></span>
+            <div class="stage-message" id="stage-message" hidden>
+              <h2 id="stage-title"></h2>
+              <p id="stage-detail"></p>
+              <button id="retry" class="primary" type="button">Play again</button>
+            </div>
+          </div>
+          <div class="board-toolbar">
+            <div class="view-label"><span>CAMERA</span><output id="view-angle">045°</output></div>
+            <div class="camera-buttons" role="group" aria-label="Camera controls">
+              <button id="turn-left" type="button" aria-label="Turn left 90 degrees" title="Turn left 90 degrees" disabled>↶</button>
+              <button id="turn-right" type="button" aria-label="Turn right 90 degrees" title="Turn right 90 degrees" disabled>↷</button>
+            </div>
+          </div>
+        </section>
+
+        <aside class="sidebar" aria-label="Round information">
+          <section class="panel round">
+            <h2>Current round</h2>
+            <div class="score">
+              <div><span>Removed</span><strong id="removed">00</strong></div>
+              <div><span>Best</span><strong id="best">00</strong></div>
+            </div>
+            <div class="remaining">
+              <div><span>Blocks remaining</span><output id="remaining">54 / 54</output></div>
+              <progress id="progress" max="54" value="54" aria-label="Blocks remaining"></progress>
+            </div>
+          </section>
+          <section class="panel controls">
+            <h2>How to play</h2>
+            <ol>
+              <li><span class="step-icon" aria-hidden="true">↖</span><div><strong>Remove a block</strong><p>Click or tap a block in the tower.</p></div></li>
+              <li><span class="step-icon" aria-hidden="true">↔</span><div><strong>Look around</strong><p>Drag the background to orbit, or use the camera buttons.</p></div></li>
+            </ol>
+            <p class="keyboard" id="keyboard-help"><kbd>←</kbd> <kbd>→</kbd> select <span>·</span> <kbd>Enter</kbd> remove</p>
+          </section>
+        </aside>
+      </div>
+
+      <p class="screen-reader" id="announcement" role="status"></p>
+    </main>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
